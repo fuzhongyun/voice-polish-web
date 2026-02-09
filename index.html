@@ -1,0 +1,907 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+    <title>小美 · 语音润色</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f5f7fb;
+        --bg-soft: #f0f3fa;
+        --card: #ffffff;
+        --text: #0f172a;
+        --text-muted: #475569;
+        --text-soft: #94a3b8;
+        --primary: #4f46e5;
+        --primary-weak: #eef2ff;
+        --accent: #22c55e;
+        --danger: #ef4444;
+        --border: #e2e8f0;
+        --shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+        --radius-xl: 20px;
+        --radius-lg: 16px;
+        --radius-md: 12px;
+        --radius-sm: 10px;
+        --safe-bottom: env(safe-area-inset-bottom, 20px);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: "PingFang SC", "SF Pro Text", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+        background: radial-gradient(circle at top, #eef2ff, var(--bg)) no-repeat;
+        color: var(--text);
+        min-height: 100vh;
+      }
+
+      .app {
+        max-width: 440px;
+        margin: 0 auto;
+        padding: 20px 16px calc(28px + var(--safe-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+      }
+
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 6px 4px;
+      }
+
+      .brand {
+        font-weight: 700;
+        font-size: 18px;
+        letter-spacing: 0.2px;
+      }
+
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: var(--card);
+        display: grid;
+        place-items: center;
+        color: var(--text);
+        font-size: 20px;
+      }
+
+      .content {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .card {
+        background: var(--card);
+        border: 1px solid rgba(226, 232, 240, 0.7);
+        border-radius: var(--radius-xl);
+        padding: 16px;
+        box-shadow: var(--shadow);
+      }
+
+      .status-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .status-pills {
+        display: flex;
+        gap: 8px;
+      }
+
+      .pill {
+        padding: 6px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--text-muted);
+        background: var(--bg-soft);
+      }
+
+      .pill.active {
+        color: var(--primary);
+        background: var(--primary-weak);
+      }
+
+      .pill.recording {
+        color: #fff;
+        background: var(--danger);
+      }
+
+      .record-area {
+        display: grid;
+        gap: 12px;
+        justify-items: center;
+      }
+
+      .record-button {
+        width: 164px;
+        height: 164px;
+        border-radius: 50%;
+        border: none;
+        background: linear-gradient(145deg, #4f46e5, #6d63ff);
+        color: white;
+        display: grid;
+        place-items: center;
+        gap: 10px;
+        box-shadow: 0 16px 30px rgba(79, 70, 229, 0.35);
+        font-size: 16px;
+        font-weight: 600;
+      }
+
+      .record-button:active {
+        transform: scale(0.96);
+        filter: brightness(0.95);
+      }
+
+      .record-button.recording {
+        background: linear-gradient(145deg, #ef4444, #f97316);
+        box-shadow: 0 16px 30px rgba(239, 68, 68, 0.35);
+        transform: scale(1);
+      }
+
+      .record-dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.25);
+      }
+
+      .record-button.recording .record-dot {
+        animation: pulse 1.1s infinite;
+      }
+
+      .record-hint {
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .field {
+        display: grid;
+        gap: 10px;
+        margin-bottom: 14px;
+      }
+
+      .label {
+        font-size: 14px;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+
+      .chip {
+        border: 1px solid var(--border);
+        padding: 8px 12px;
+        border-radius: 999px;
+        background: #fff;
+        font-size: 13px;
+        color: var(--text-muted);
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+      }
+
+      .chip.active {
+        border-color: var(--primary);
+        color: var(--primary);
+        background: var(--primary-weak);
+        font-weight: 600;
+      }
+
+      .segmented {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+
+      .segment {
+        border: 1px solid var(--border);
+        background: #fff;
+        padding: 12px 0;
+        border-radius: 12px;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+
+      .segment.active {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+        font-weight: 600;
+      }
+
+      .output-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 12px;
+      }
+
+      .primary-btn {
+        background: var(--primary);
+        color: #fff;
+        border: none;
+        border-radius: 12px;
+        padding: 10px 16px;
+        font-size: 14px;
+        font-weight: 600;
+        min-height: 44px;
+      }
+
+      .primary-btn.success {
+        background: var(--accent);
+      }
+
+      .primary-btn[disabled] {
+        opacity: 0.6;
+        cursor: not-allowed;
+      }
+
+      .output-text {
+        background: var(--bg-soft);
+        padding: 14px;
+        border-radius: var(--radius-lg);
+        font-size: 15px;
+        line-height: 1.6;
+        color: var(--text);
+        min-height: 120px;
+      }
+
+      .output-text.loading {
+        color: var(--text-muted);
+      }
+
+      .output-tip {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--text-muted);
+      }
+
+      .original {
+        margin-top: 12px;
+        border: 1px dashed var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 13px;
+        color: var(--text-muted);
+        background: #fff;
+      }
+
+      .original summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--text);
+      }
+
+      .history-list {
+        display: grid;
+        gap: 8px;
+      }
+
+      .history-item {
+        border: 1px solid var(--border);
+        background: #fff;
+        border-radius: 14px;
+        padding: 10px 12px;
+        text-align: left;
+        color: var(--text-muted);
+        font-size: 13px;
+        min-height: 44px;
+      }
+
+      .history-item.active {
+        border-color: var(--primary);
+        color: var(--text);
+        background: var(--primary-weak);
+      }
+
+      .footer {
+        text-align: center;
+        font-size: 12px;
+        color: var(--text-soft);
+        padding: 4px 0 10px;
+      }
+
+      button {
+        cursor: pointer;
+      }
+
+      button:focus-visible,
+      summary:focus-visible {
+        outline: 2px solid var(--primary);
+        outline-offset: 2px;
+      }
+
+      @keyframes pulse {
+        0% {
+          box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.25);
+        }
+        50% {
+          box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.35);
+        }
+        100% {
+          box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.25);
+        }
+      }
+
+      @media (max-width: 380px) {
+        .record-button {
+          width: 148px;
+          height: 148px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">小美 · 语音润色</div>
+        <div style="display: flex; gap: 10px;">
+            <input type="file" id="fileInput" accept="audio/*" style="display: none;" />
+            <button class="icon-btn" id="uploadBtn" aria-label="上传录音">📂</button>
+            <button class="icon-btn" aria-label="设置">⋯</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <section class="card">
+          <div class="status-row">
+            <div class="status-pills">
+              <span class="pill" id="recordPill">录音</span>
+              <span class="pill" id="optimizePill">优化</span>
+            </div>
+            <span class="pill" id="timerPill">00:00</span>
+          </div>
+          <div class="record-area">
+            <button class="record-button" id="recordButton" aria-label="长按录音" aria-pressed="false">
+              <span class="record-dot"></span>
+              <span id="recordText">长按说话</span>
+            </button>
+            <div class="record-hint" id="recordHint">松开自动转写并优化</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="field">
+            <div class="label">优化类型</div>
+            <div class="chips" id="styleChips" role="listbox" aria-label="优化类型">
+              <button class="chip active" role="option" aria-selected="true" data-style="平和">平和</button>
+              <button class="chip" role="option" aria-selected="false" data-style="简洁">简洁</button>
+              <button class="chip" role="option" aria-selected="false" data-style="不拖沓">不拖沓</button>
+              <button class="chip" role="option" aria-selected="false" data-style="礼貌">礼貌</button>
+              <button class="chip" role="option" aria-selected="false" data-style="强势">强势</button>
+              <button class="chip" role="option" aria-selected="false" data-style="可执行">可执行</button>
+            </div>
+          </div>
+          <div class="field" style="margin-bottom: 0;">
+            <div class="label">强度</div>
+            <div class="segmented" id="strengthSegments" role="tablist" aria-label="强度">
+              <button class="segment" role="tab" aria-selected="false" data-strength="1">轻柔</button>
+              <button class="segment active" role="tab" aria-selected="true" data-strength="2">标准</button>
+              <button class="segment" role="tab" aria-selected="false" data-strength="3">强化</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="output-header">
+            <div class="label">优化结果</div>
+            <button class="primary-btn" id="copyButton">一键复制</button>
+          </div>
+          <div class="output-text" id="outputText" aria-live="polite">
+            我理解你的想法了。为了避免误会，我先整理一下关键点：这件事我们可以做，但需要明确时间与责任边界。我建议今天内给出可执行方案，方便你确认。
+          </div>
+          <div class="output-tip" id="outputTip">优化重点：语气更柔和，重点提前，删去重复表达</div>
+          <details class="original">
+            <summary>查看原文</summary>
+            <div style="margin-top: 8px;" id="originalText">
+              你说的我懂，但就是容易误会，我想先把事理清楚。我们能做但要把时间责任说清楚，今天给你方案你看看。
+            </div>
+          </details>
+        </section>
+
+        <section class="card">
+          <div class="label" style="margin-bottom: 10px;">最近结果</div>
+          <div class="history-list" id="historyList">
+            <button class="history-item active">今天会议我会整理成摘要，重点和结论会放在开头，方便你快速确认。</button>
+            <button class="history-item">我理解你的担忧，我们可以先做一个小范围试点，确保风险可控。</button>
+            <button class="history-item">这个问题我会负责跟进，明天上午给你明确进度。</button>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">隐私提示：不保存语音与文本</footer>
+    </div>
+    <script>
+      const recordPill = document.getElementById("recordPill");
+      const optimizePill = document.getElementById("optimizePill");
+      const timerPill = document.getElementById("timerPill");
+      const recordButton = document.getElementById("recordButton");
+      const recordText = document.getElementById("recordText");
+      const recordHint = document.getElementById("recordHint");
+      const styleChips = document.getElementById("styleChips");
+      const strengthSegments = document.getElementById("strengthSegments");
+      const outputText = document.getElementById("outputText");
+      const outputTip = document.getElementById("outputTip");
+      const originalText = document.getElementById("originalText");
+      const copyButton = document.getElementById("copyButton");
+      const historyList = document.getElementById("historyList");
+      const fileInput = document.getElementById("fileInput");
+      const uploadBtn = document.getElementById("uploadBtn");
+
+      const state = {
+        style: "平和",
+        strength: 2,
+        status: "idle",
+        recording: false,
+        pressing: false,
+        asrText: "",
+        optimizedText: outputText.textContent.trim(),
+        history: [],
+      };
+
+      // 移除假数据兜底，真实场景必须报错
+      const fallbackTexts = [];
+
+      const showToast = (msg) => {
+        // 简单实现 Toast
+        const toast = document.createElement("div");
+        toast.textContent = msg;
+        toast.style.cssText = `
+          position: fixed;
+          top: 50%;
+          left: 50%;
+          transform: translate(-50%, -50%);
+          background: rgba(0,0,0,0.8);
+          color: white;
+          padding: 10px 20px;
+          border-radius: 8px;
+          font-size: 14px;
+          z-index: 1000;
+          pointer-events: none;
+          animation: fadein 0.3s;
+        `;
+        document.body.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s';
+            setTimeout(() => document.body.removeChild(toast), 300);
+        }, 1500);
+      }
+
+      let holdTimer = null;
+      let timeStart = 0;
+      let timerHandle = null;
+      
+      // 录音相关变量
+      let mediaRecorder = null;
+      let audioChunks = [];
+      let audioBlob = null;
+      let stream = null;
+
+      // 废弃 SpeechRecognition，改用 MediaRecorder
+      // const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      
+      // 检查 getUserMedia 支持
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          showToast("当前环境不支持实时录音，请使用右上角上传文件");
+          recordButton.disabled = true;
+          recordButton.style.opacity = "0.5";
+          recordText.textContent = "不支持录音";
+          recordHint.textContent = "请使用文件上传";
+      }
+
+      // 文件上传处理
+      uploadBtn.addEventListener("click", () => {
+          fileInput.click();
+      });
+
+      fileInput.addEventListener("change", (event) => {
+          const file = event.target.files[0];
+          if (file) {
+              uploadAndTranscribe(file);
+              // 重置 input 以便重复选择同一文件
+              fileInput.value = '';
+          }
+      });
+
+      const padTime = (value) => value.toString().padStart(2, "0");
+
+      const updateTimer = () => {
+        if (!timeStart) return;
+        const elapsed = Math.floor((Date.now() - timeStart) / 1000);
+        timerPill.textContent = `${padTime(Math.floor(elapsed / 60))}:${padTime(elapsed % 60)}`;
+      };
+
+      const resetTimer = () => {
+        timeStart = 0;
+        timerPill.textContent = "00:00";
+        clearInterval(timerHandle);
+        timerHandle = null;
+      };
+
+      const setStatus = (status) => {
+        state.status = status;
+        recordPill.classList.toggle("active", status === "recording" || status === "transcribing");
+        recordPill.classList.toggle("recording", status === "recording");
+        optimizePill.classList.toggle("active", status === "optimizing");
+        recordButton.classList.toggle("recording", status === "recording");
+        recordButton.setAttribute("aria-pressed", status === "recording" ? "true" : "false");
+
+        if (status === "recording") {
+          recordText.textContent = "松开结束";
+          recordHint.textContent = "正在录音，请保持语速稳定";
+        } else if (status === "uploading") {
+          recordText.textContent = "上传中";
+          recordHint.textContent = "正在上传录音";
+        } else if (status === "transcribing") {
+          recordText.textContent = "转写中";
+          recordHint.textContent = "正在识别语音";
+        } else if (status === "optimizing") {
+          recordText.textContent = "优化中";
+          recordHint.textContent = "正在生成优化文本";
+        } else if (status === "error") {
+          recordText.textContent = "出错";
+          recordHint.textContent = "请重试";
+        } else {
+          recordText.textContent = "长按说话";
+          recordHint.textContent = "松开自动转写并优化";
+        }
+      };
+      
+      const applyChipState = (items, activeItem) => {
+        items.forEach((item) => {
+          const isActive = item === activeItem;
+          item.classList.toggle("active", isActive);
+          item.setAttribute("aria-selected", isActive ? "true" : "false");
+        });
+      };
+
+      styleChips.addEventListener("click", (event) => {
+        const button = event.target.closest(".chip");
+        if (!button) return;
+        state.style = button.dataset.style || button.textContent.trim();
+        applyChipState([...styleChips.querySelectorAll(".chip")], button);
+      });
+
+      strengthSegments.addEventListener("click", (event) => {
+        const button = event.target.closest(".segment");
+        if (!button) return;
+        state.strength = Number(button.dataset.strength || 2);
+        applyChipState([...strengthSegments.querySelectorAll(".segment")], button);
+      });
+
+      const sanitizeText = (text) =>
+        text
+          .replace(/[，、]/g, "，")
+          .replace(/\s+/g, " ")
+          .replace(/(嗯|啊|那个|其实|可能|就是|然后|感觉|有点)/g, "")
+          .trim();
+
+      const applyStrength = (text, strength) => {
+        if (strength === 1) return text;
+        if (strength === 2) return text.replace(/，{2,}/g, "，");
+        return text.replace(/。/g, "。");
+      };
+
+      const optimizeText = (text, style, strength) => {
+        const base = sanitizeText(text);
+        let output = base;
+        let tip = "优化重点：语气更柔和，重点提前，删去重复表达";
+
+        if (style === "平和") {
+          output = `我理解你的意思。${base} 我建议先对齐预期，避免后续误会。`;
+          tip = "优化重点：语气缓和，先共识后给建议";
+        }
+        if (style === "简洁") {
+          output = base.split("。", 2)[0] + "。";
+          tip = "优化重点：保留关键信息，删除冗余";
+        }
+        if (style === "不拖沓") {
+          output = `结论：${base} 下一步我建议今天内确认执行方案。`;
+          tip = "优化重点：结论前置，行动明确";
+        }
+        if (style === "礼貌") {
+          output = `麻烦你确认一下：${base} 如果方便的话我们今天定个结论。`;
+          tip = "优化重点：增加礼貌表达，降低压迫感";
+        }
+        if (style === "强势") {
+          output = `请按以下执行：${base} 今天内给出结论。`;
+          tip = "优化重点：语气坚定，指令明确";
+        }
+        if (style === "可执行") {
+          output = `我会在今天18:00前给出方案。${base} 需要你确认的点我会列出来。`;
+          tip = "优化重点：时间与责任清晰，动作可落地";
+        }
+
+        output = applyStrength(output, strength);
+        return { output, tip };
+      };
+
+      const setOutput = ({ optimizedText, tip, original }) => {
+        outputText.textContent = optimizedText;
+        outputText.classList.remove("loading");
+        outputTip.textContent = tip;
+        originalText.textContent = original;
+        copyButton.disabled = false;
+      };
+
+      const renderHistory = () => {
+        historyList.innerHTML = "";
+        state.history.forEach((item, index) => {
+          const button = document.createElement("button");
+          button.className = "history-item" + (index === 0 ? " active" : "");
+          button.textContent = item.optimizedText;
+          button.addEventListener("click", () => {
+            [...historyList.querySelectorAll(".history-item")].forEach((node) => node.classList.remove("active"));
+            button.classList.add("active");
+            // 历史记录仅展示文本，不恢复状态
+            setOutput({
+              optimizedText: item.optimizedText,
+              tip: item.tip,
+              original: item.asrText,
+            });
+          });
+          historyList.appendChild(button);
+        });
+      };
+
+      const pushHistory = (item) => {
+        state.history.unshift(item);
+        state.history = state.history.slice(0, 3);
+        renderHistory();
+      };
+
+      const initAudioStream = async () => {
+          try {
+              if (stream) return true;
+              
+              // 双重检查：防止在不支持的环境（如 HTTP 非 localhost）调用导致报错
+              if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                  showToast("当前环境不支持录音 (需 HTTPS 或 localhost)");
+                  return false;
+              }
+
+              stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              return true;
+          } catch (err) {
+              console.error("麦克风权限获取失败:", err);
+              if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+                  showToast("请允许麦克风权限");
+              } else if (err.name === 'NotFoundError') {
+                  showToast("未找到麦克风设备");
+              } else {
+                  showToast("录音启动失败: " + err.message);
+              }
+              return false;
+          }
+      };
+
+      const startMediaRecording = async () => {
+          const hasPermission = await initAudioStream();
+          if (!hasPermission) {
+              return;
+          }
+          
+          // 如果用户已经松开手指，不启动录音
+          if (!state.pressing) {
+              return;
+          }
+
+          state.recording = true;
+          setStatus("recording");
+          timeStart = Date.now();
+          timerHandle = setInterval(updateTimer, 200);
+
+          audioChunks = [];
+          try {
+              // 尝试使用高质量 AAC，如果不支持则回退到默认
+              const options = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') 
+                  ? { mimeType: 'audio/webm;codecs=opus' } 
+                  : undefined;
+              
+              mediaRecorder = new MediaRecorder(stream, options);
+
+              mediaRecorder.ondataavailable = (event) => {
+                  if (event.data.size > 0) {
+                      audioChunks.push(event.data);
+                  }
+              };
+
+              mediaRecorder.onstop = () => {
+                    // 兼容 Safari: 优先使用实际 mimeType，否则回退
+                    const mimeType = mediaRecorder.mimeType || 'audio/webm';
+                    audioBlob = new Blob(audioChunks, { type: mimeType });
+                    // 录音结束，开始模拟上传
+                    uploadAndTranscribe(audioBlob);
+               };
+
+              mediaRecorder.start();
+          } catch (e) {
+              console.error(e);
+              showToast("无法启动录音: " + e.message);
+              state.recording = false;
+              setStatus("idle");
+              clearInterval(timerHandle);
+              timerHandle = null;
+          }
+      };
+
+      const stopMediaRecording = () => {
+          if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+              mediaRecorder.stop();
+          }
+      };
+
+      // 模拟上传音频并获取 ASR 结果 (Mock API)
+      const uploadAndTranscribe = async (blob) => {
+          setStatus("uploading");
+          console.log("上传音频 Blob:", blob.size, blob.type);
+
+          const formData = new FormData();
+          formData.append("file", blob, "recording.webm");
+          formData.append("style", state.style);
+          formData.append("strength", state.strength);
+
+          try {
+              const response = await fetch('/api/upload', {
+                  method: 'POST',
+                  body: formData
+              });
+
+              if (!response.ok) {
+                  const errorData = await response.json().catch(() => ({ detail: response.statusText }));
+                  throw new Error(errorData.detail || `HTTP Error ${response.status}`);
+              }
+
+              const data = await response.json();
+              
+              // 处理业务错误
+              if (data.error === "ASR_EMPTY") {
+                   throw new Error("未识别到有效语音");
+              }
+              
+              if (!data.optimized_text) {
+                  throw new Error("优化结果为空");
+              }
+
+              // 成功，更新 UI
+              state.asrText = data.asr_text;
+              state.optimizedText = data.optimized_text;
+              
+              setOutput({ 
+                  optimizedText: data.optimized_text, 
+                  tip: data.tip || "优化完成", 
+                  original: data.asr_text 
+              });
+              
+              pushHistory({ 
+                  optimizedText: data.optimized_text, 
+                  tip: data.tip || "优化完成", 
+                  asrText: data.asr_text 
+              });
+              
+              resetTimer();
+              setStatus("ready");
+
+          } catch (err) {
+              console.error("API Error:", err);
+              setStatus("error");
+              showToast("处理失败: " + err.message);
+              setTimeout(() => setStatus("idle"), 2000);
+          }
+      };
+
+      const startRecording = () => {
+        if (state.recording) return;
+        // 启动 MediaRecorder (异步)
+        startMediaRecording();
+      };
+      
+      const processOptimization = (text) => {
+          // 该函数已废弃，所有逻辑移入 uploadAndTranscribe
+      };
+
+      const endRecording = () => {
+        if (!state.recording) return;
+        state.recording = false;
+        
+        // 停止录音
+        stopMediaRecording();
+        
+        clearInterval(timerHandle);
+        timerHandle = null;
+        // 状态流转由 mediaRecorder.onstop 接管
+      };
+
+      const handleCopy = async () => {
+        if (!state.optimizedText) return;
+        const text = state.optimizedText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const textarea = document.createElement("textarea");
+          textarea.value = text;
+          textarea.style.position = "fixed";
+          textarea.style.opacity = "0";
+          document.body.appendChild(textarea);
+          textarea.select();
+          document.execCommand("copy");
+          document.body.removeChild(textarea);
+        }
+        copyButton.textContent = "已复制";
+        copyButton.classList.add("success");
+        setTimeout(() => {
+          copyButton.textContent = "一键复制";
+          copyButton.classList.remove("success");
+        }, 1600);
+      };
+
+      const scheduleHold = () => {
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(startRecording, 320);
+      };
+
+      const cancelHold = () => {
+        clearTimeout(holdTimer);
+        holdTimer = null;
+      };
+
+      recordButton.addEventListener("pointerdown", (event) => {
+        event.preventDefault();
+        state.pressing = true;
+        recordButton.setPointerCapture(event.pointerId);
+        scheduleHold();
+      });
+
+      recordButton.addEventListener("pointerup", () => {
+        state.pressing = false;
+        // 短按误触反馈
+        if (holdTimer !== null && !state.recording) {
+          showToast("请长按说话");
+        }
+        cancelHold();
+        endRecording();
+      });
+
+      recordButton.addEventListener("pointerleave", () => {
+        state.pressing = false;
+        cancelHold();
+        endRecording();
+      });
+
+      recordButton.addEventListener("pointercancel", () => {
+        state.pressing = false;
+        cancelHold();
+        endRecording();
+      });
+
+      recordButton.addEventListener("contextmenu", (event) => event.preventDefault());
+
+      copyButton.addEventListener("click", () => {
+        handleCopy();
+      });
+
+      pushHistory({
+        optimizedText: outputText.textContent.trim(),
+        tip: outputTip.textContent.trim(),
+        asrText: originalText.textContent.trim(),
+      });
+    </script>
+  </body>
+</html>
